@@ -28,17 +28,18 @@ if ((Get-Service -Name 'TermService').Status -ne 'Running') {
     Start-Service -Name 'TermService'
 }
 
-# 3. GPU AVC 4:4:4 + WDDM + UDP/TCP + ~60 FPS frame cap tuning
-Write-Host "  [2/4] Tuning AVC 4:4:4 hardware encode, UDP+TCP transport, and 60 FPS cap..." -ForegroundColor White
+# 3. AVC 4:4:4 + WDDM + stable TCP transport + ~60 FPS frame cap tuning
+Write-Host "  [2/4] Tuning AVC 4:4:4, stable TCP transport, and 60 FPS cap..." -ForegroundColor White
 $tsPolicy = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Terminal Services'
 if (-not (Test-Path $tsPolicy)) { New-Item -Path $tsPolicy -Force | Out-Null }
 
-# Prefer AVC 4:4:4 (sharp text + smooth video) with GPU hardware encoder & WDDM
+# Prefer AVC 4:4:4 (crisp text + smooth video).
+# Keep AVCHardwareEncodePreferred=0 to avoid Intel Quick Sync MFT TDR (LiveKernelEvent 141) / TermService crashes on Windows 11 24H2 hybrid-GPU PCs.
 Set-ItemProperty -Path $tsPolicy -Name 'AVC444ModePreferred'        -Value 1 -Type DWord
-Set-ItemProperty -Path $tsPolicy -Name 'AVCHardwareEncodePreferred' -Value 1 -Type DWord
+Set-ItemProperty -Path $tsPolicy -Name 'AVCHardwareEncodePreferred' -Value 0 -Type DWord
 Set-ItemProperty -Path $tsPolicy -Name 'fEnableWddmDriver'          -Value 1 -Type DWord
-# Use both UDP and TCP for smoother Wi-Fi transport (0 = TCP + UDP)
-Set-ItemProperty -Path $tsPolicy -Name 'SelectTransport'            -Value 0 -Type DWord
+# Use TCP transport (1 = TCP only) — avoids Windows 11 24H2 rdpcorets UDP stalls/crashes over Tailscale TUN
+Set-ItemProperty -Path $tsPolicy -Name 'SelectTransport'            -Value 1 -Type DWord
 # Allow clipboard redirection
 Set-ItemProperty -Path $tsPolicy -Name 'fDisableClip'               -Value 0 -Type DWord
 
