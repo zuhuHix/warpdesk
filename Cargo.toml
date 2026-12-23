@@ -1,8 +1,8 @@
 [package]
 name = "warpdesk"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "Instant, borderless remote desktop workspace switcher for Linux (X11) with evdev hotkey bypass and auto Wi-Fi quality adaptation"
+description = "Instant, borderless remote desktop switcher for Linux (X11) and Windows -> Windows RDP with grab-escaping hotkeys and auto Wi-Fi quality adaptation"
 license = "MIT"
 
 [profile.release]

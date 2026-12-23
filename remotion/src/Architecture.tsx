@@ -6,36 +6,35 @@ const STAGES = [
   {
     step: '01',
     title: 'Global Input',
-    sub: 'DE + /dev/input evdev',
-    items: ['Super+Shift+H -> focus', 'Ctrl+Alt+Shift+Q -> local', 'Bypasses X11 RDP grab'],
+    sub: 'evdev (Linux) · LL Hook (Win)',
+    items: ['Super/Win+Shift+H -> in', 'Ctrl+Alt+Shift+Q -> back', 'Bypasses fullscreen grab'],
     color: THEME.accent,
   },
   {
     step: '02',
     title: 'Rust Daemon',
-    sub: '0 crates · ~500 KB',
-    items: ['EWMH X11 workspace flip', 'Wi-Fi / Tailscale / RTT probe', 'Auto performance profile'],
+    sub: '0 crates · single binary',
+    items: ['X11 WS / Win32 focus flip', 'Wi-Fi / Tailscale / RTT probe', 'Native tray + power boost'],
     color: '#60A5FA',
   },
   {
     step: '03',
-    title: 'OS Keyring',
-    sub: 'secret-tool + stdin pipe',
-    items: ['1-time zenity prompt', 'Never exposed in ps/argv', 'Auto-clears bad password'],
+    title: 'OS Credentials',
+    sub: 'Keyring / Credential Mgr',
+    items: ['Encrypted at rest (DPAPI)', '0-prompt repeat login', 'Never exposed in argv'],
     color: THEME.amber,
   },
   {
     step: '04',
     title: 'Windows RDP',
-    sub: 'FreeRDP 3 -> TermService',
-    items: ['+f -decorations on WS 5', 'GPU AVC 4:4:4 / Ultra-Light', 'Tailscale & LAN firewall'],
+    sub: 'FreeRDP 3 / mstsc.exe',
+    items: ['0px borderless fullscreen', 'GPU AVC 4:4:4 / Ultra-Light', 'Tailscale & LAN firewall'],
     color: THEME.green,
   },
 ];
 
 export const Architecture: React.FC = () => {
   const frame = useCurrentFrame();
-  // 210 frames @ 30fps = 7.0s seamless loop: wave sweeps cleanly across 4 nodes
   const cycle = (frame / 210) * 4;
 
   return (
@@ -64,29 +63,30 @@ export const Architecture: React.FC = () => {
               textTransform: 'uppercase',
             }}
           >
-            Architecture Overview
+            Cross-Platform Architecture
           </div>
-          <div style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}>
-            From keypress to borderless Windows in one pipeline
+          <div style={{ fontSize: 18.5, fontWeight: 700, marginTop: 2, whiteSpace: 'nowrap' }}>
+            From keypress to borderless Windows
           </div>
         </div>
 
         <div
           style={{
             fontFamily: THEME.fontMono,
-            fontSize: 11.5,
+            fontSize: 11,
             color: THEME.textMuted,
             padding: '5px 10px',
             borderRadius: 8,
             background: THEME.surface,
             border: `1px solid ${THEME.border}`,
+            whiteSpace: 'nowrap',
           }}
         >
-          Linux X11 ── Tailscale / LAN ── Windows 10/11 Pro
+          Linux &amp; Windows ── Tailscale / LAN ── Windows Pro
         </div>
       </div>
 
-      {/* 4 Pipeline Cards with animated connectors */}
+      {/* 4 Pipeline Cards */}
       <div
         style={{
           position: 'relative',
@@ -97,7 +97,6 @@ export const Architecture: React.FC = () => {
         }}
       >
         {STAGES.map((stage, i) => {
-          // Circular distance to active sweep position for seamless looping highlight
           const rawDist = Math.abs(((cycle - i + 6) % 4) - 2);
           const dist = Math.abs(2 - rawDist);
           const focus = clamp01(1 - dist * 1.15);
@@ -110,9 +109,7 @@ export const Architecture: React.FC = () => {
                   height: 244,
                   borderRadius: 14,
                   background: THEME.surface,
-                  border: `1px solid ${
-                    focus > 0.25 ? stage.color : THEME.border
-                  }`,
+                  border: `1px solid ${focus > 0.25 ? stage.color : THEME.border}`,
                   boxShadow:
                     focus > 0.25
                       ? `0 0 ${Math.round(focus * 26)}px rgba(56,189,248,0.22)`
@@ -141,8 +138,7 @@ export const Architecture: React.FC = () => {
                         fontWeight: 700,
                         padding: '2px 7px',
                         borderRadius: 5,
-                        background:
-                          focus > 0.25 ? stage.color : THEME.surfaceAlt,
+                        background: focus > 0.25 ? stage.color : THEME.surfaceAlt,
                         color: focus > 0.25 ? '#090C12' : THEME.textDim,
                       }}
                     >
@@ -228,7 +224,7 @@ export const Architecture: React.FC = () => {
           color: THEME.textDim,
         }}
       >
-        <span>No Electron · No background video streams when idle · Works with native or Flatpak FreeRDP</span>
+        <span>Linux → Windows &amp; Windows → Windows · No Electron · Zero background video streams</span>
         <span style={{ color: THEME.green }}>MIT License</span>
       </div>
     </AbsoluteFill>
