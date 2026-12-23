@@ -1,0 +1,6 @@
+/target
+/remotion/node_modules
+/remotion/out
+/remotion/.remotion
+*.swp
+.DS_Store

@@ -1,0 +1,36 @@
+# WarpDesk configuration (~/.config/warpdesk.conf)
+# Changes take effect automatically on the next session launch.
+# workspace is 0-indexed (4 = Workspace 5, 5 = Workspace 6).
+
+[general]
+# Keep false for RDP so background auto-connect never locks your Windows PC's physical screen.
+auto_warm = false
+
+[workstation]
+protocol = rdp
+host_ip = 100.64.0.10
+host_name = Workstation
+rdp_user = YourWindowsUser
+# auto   = probes Wi-Fi signal/rate, metered/hotspot, Tailscale direct/relay, and ping RTT/jitter
+# smooth = always GFX AVC 4:4:4 + audio
+# low    = always Ultra-Light RFX Progressive (great for weak Wi-Fi / cellular hotspots)
+rdp_mode = auto
+# Single letter bound to Super+Shift+<hotkey> inside fullscreen sessions
+hotkey = h
+workspace = 4
+resolution = 1920x1200
+auto_warm = false
+
+# Optional second target (RDP or Moonlight):
+# [linux-rig]
+# protocol = moonlight
+# host_ip = 100.64.0.20
+# host_name = LinuxRig
+# app = Desktop
+# hotkey = z
+# workspace = 5
+# bitrate = 12000
+# codec = HEVC
+# fps = 60
+# resolution = 1920x1200
+# auto_warm = false

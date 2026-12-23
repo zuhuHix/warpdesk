@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Lightweight GTK3/XApp system tray for WarpDesk (dynamically reads ~/.config/warpdesk.conf)."""
+
+import configparser
+import os
+import subprocess
+import sys
+import threading
+
+SWITCH = os.path.expanduser("~/.local/bin/warpdesk")
+CONFIG_PATH = os.path.expanduser("~/.config/warpdesk.conf")
+
+
+def load_targets():
+    targets = []
+    cp = configparser.ConfigParser()
+    if os.path.exists(CONFIG_PATH):
+        cp.read(CONFIG_PATH)
+        for section in cp.sections():
+            if section.lower() == "general":
+                continue
+            host_name = cp.get(section, "host_name", fallback=section)
+            protocol = cp.get(section, "protocol", fallback="rdp").upper()
+            hotkey = cp.get(section, "hotkey", fallback="").strip().upper()
+            targets.append((section.lower(), host_name, protocol, hotkey))
+    if not targets:
+        targets.append(("workstation", "Workstation", "RDP", "H"))
+    return targets
+
+
+def run_tray():
+    import gi
+
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import Gio, GLib, Gtk
+
+    try:
+        gi.require_version("XApp", "1.0")
+        from gi.repository import XApp
+    except (ValueError, ImportError):
+        XApp = None
+
+    GLib.set_application_name("WarpDesk")
+    app = Gtk.Application(application_id="dev.warpdesk.Tray")
+    icon = None
+
+    def launch(_item, command):
+        try:
+            Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE)
+        except GLib.Error as error:
+            notice = Gio.Notification.new("WarpDesk Error")
+            notice.set_body(error.message)
+            app.send_notification("launch-error", notice)
+
+    def netcheck_notify(_item, target):
+        def _worker():
+            try:
+                out = subprocess.check_output(
+                    [SWITCH, "netcheck", target], text=True, timeout=6
+                ).strip()
+            except Exception as err:
+                out = f"Check failed: {err}"
+            subprocess.Popen(
+                [
+                    "notify-send",
+                    "-a",
+                    "WarpDesk",
+                    "-i",
+                    "network-wireless",
+                    "-t",
+                    "4000",
+                    f"WarpDesk · {target} Network Check",
+                    out.removeprefix("ok ").strip(),
+                ]
+            )
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def add_item(menu, label, callback, *args):
+        item = Gtk.MenuItem.new_with_label(label)
+        item.connect("activate", callback, *args)
+        menu.append(item)
+
+    def activate(application):
+        nonlocal icon
+        if icon is not None:
+            return
+
+        targets = load_targets()
+        primary_id, primary_name, primary_proto, _ = targets[0]
+
+        menu = Gtk.Menu()
+        for tid, name, proto, hk in targets:
+            hk_hint = f"  (Super+Shift+{hk})" if hk else ""
+            add_item(menu, f"{name} · {proto}{hk_hint}", launch, (SWITCH, "focus", tid))
+
+        add_item(
+            menu,
+            "Back to Local Desktop  (Ctrl+Alt+Shift+Q)",
+            launch,
+            (SWITCH, "local"),
+        )
+
+        if primary_proto == "RDP":
+            menu.append(Gtk.SeparatorMenuItem())
+            add_item(
+                menu,
+                f"{primary_name} Quality: Auto (Wi-Fi + Latency)",
+                launch,
+                (SWITCH, "reconnect", primary_id, "auto"),
+            )
+            add_item(
+                menu,
+                f"{primary_name} Quality: Smooth (AVC 4:4:4)",
+                launch,
+                (SWITCH, "reconnect", primary_id, "smooth"),
+            )
+            add_item(
+                menu,
+                f"{primary_name} Quality: Bad Wi-Fi (Ultra-Light)",
+                launch,
+                (SWITCH, "reconnect", primary_id, "low"),
+            )
+            add_item(menu, "Check Wi-Fi / Latency Now", netcheck_notify, primary_id)
+
+        menu.append(Gtk.SeparatorMenuItem())
+        add_item(menu, f"Disconnect {primary_name}", launch, (SWITCH, "stop", primary_id))
+        add_item(menu, "Disconnect All", launch, (SWITCH, "stop", "all"))
+        if primary_proto == "RDP":
+            add_item(
+                menu,
+                f"Clear Saved {primary_name} Password",
+                launch,
+                (SWITCH, "clear-password", primary_id),
+            )
+
+        menu.append(Gtk.SeparatorMenuItem())
+        add_item(menu, "Quit Tray", lambda _item: application.quit())
+        menu.show_all()
+
+        if XApp is not None:
+            icon = XApp.StatusIcon.new()
+            icon.set_name("WarpDesk")
+            icon.set_icon_name("preferences-desktop-remote-desktop")
+            icon.set_tooltip_text("WarpDesk · Instant Remote Desktop Switcher")
+            icon.set_primary_menu(menu)
+            icon.set_visible(True)
+        else:
+            # Fallback for non-XApp desktops (Gtk.StatusIcon)
+            icon = Gtk.StatusIcon.new_from_icon_name("preferences-desktop-remote-desktop")
+            icon.set_tooltip_text("WarpDesk · Instant Remote Desktop Switcher")
+            icon.connect(
+                "popup-menu",
+                lambda _i, btn, time: menu.popup(None, None, None, None, btn, time),
+            )
+            icon.set_visible(True)
+
+        application.hold()
+
+    app.connect("activate", activate)
+    return app.run([sys.argv[0]])
+
+
+if __name__ == "__main__":
+    sys.exit(run_tray())
